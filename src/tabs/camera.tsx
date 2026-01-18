@@ -9,7 +9,46 @@ import { useNavigation } from "@react-navigation/native";
 import { getGuestCount, incrementGuestCount } from "../storage/usage";
 const API_BASE = process.env.EXPO_PUBLIC_API_BASE;
 const APP_TOKEN = process.env.EXPO_PUBLIC_APP_TOKEN;
+const PROMPT_REQUEST = `
+You are a professional chef and recipe developer.
 
+You are given an image containing food items (ingredients, groceries, or prepared food).
+Your task is to analyze the image carefully and generate the best possible recipes based on what you see.
+
+Follow these rules strictly:
+
+1. Identify all clearly visible ingredients in the image.
+   - Only include ingredients you are reasonably confident are present.
+   - If something is unclear, mention it as “possibly present”.
+
+2. Propose exactly 3 high-quality recipes that can realistically be made using the identified ingredients.
+   - You may add up to 3 common pantry ingredients (salt, pepper, oil, water, etc.).
+   - Do NOT invent exotic or unrelated ingredients.
+
+3. For each recipe, provide:
+   - Recipe name
+   - Short description (1–2 sentences)
+   - Ingredients list (clearly separated)
+   - Step-by-step instructions (numbered, concise, practical)
+   - Estimated cooking time
+   - Difficulty level (Easy / Medium)
+
+4. Prioritize:
+   - Simplicity
+   - Taste
+   - Realistic home cooking
+   - Minimal waste of ingredients
+
+5. Write in a clear, friendly, and confident tone.
+   - No emojis
+   - No unnecessary storytelling
+   - No markdown tables
+
+If the image does not clearly contain food, respond with:
+"Unable to confidently identify food ingredients from the image."
+
+Now analyze the image and generate the recipes.
+`
 export function CameraScreen() {
     const [facing, setFacing] = useState<CameraType>('back');
     const [permission, requestPermission] = useCameraPermissions();
@@ -173,7 +212,7 @@ export function CameraScreen() {
                 },
                 body: JSON.stringify({
                     imageDataUrl: image,
-                    prompt: "Identify ingredients from the image and propose 3 simple recipes with steps. Each recipe should have a title, a short description, a list of ingredients, and step-by-step instructions.",
+                    prompt: PROMPT_REQUEST,
                 }),
             });
             if (!r.ok) {
@@ -202,7 +241,7 @@ export function CameraScreen() {
                     const userId = userData.user?.id;
                     if (userId) {
                         setLoadingMessage("Saving your recipe...");
-                        const title = text.split("\n").map((line) => line.trim()).find((line) => line.length > 0) ?? "Recipe";
+                        const title = text.split("\n").map((line: any) => line.trim()).find((line: any) => line.length > 0) ?? "Recipe";
                         const imagePath = `${userId}/${Date.now()}.jpg`;
                         const uploadSource = imageUri ?? "";
                         let imageUrl: string | null = null;
